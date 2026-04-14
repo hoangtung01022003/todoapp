@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { X, Calendar, Flag, User, Clock, Trash2 } from 'lucide-react';
+import { X, Calendar, Flag, User, Clock, Trash2, Pencil } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Task } from '../types';
 import { cn } from '@/lib/utils';
@@ -11,9 +11,10 @@ interface TaskDetailModalProps {
   isOpen: boolean;
   onClose: () => void;
   onDelete?: (id: string) => void;
+  onEdit?: (task: Task) => void;
 }
 
-export default function TaskDetailModal({ task, isOpen, onClose, onDelete }: TaskDetailModalProps) {
+export default function TaskDetailModal({ task, isOpen, onClose, onDelete, onEdit }: TaskDetailModalProps) {
   if (!task) return null;
 
   return (
@@ -156,7 +157,19 @@ export default function TaskDetailModal({ task, isOpen, onClose, onDelete }: Tas
                     </div>
                   </div>
 
-                  <div className="pt-8 border-t border-outline-variant/10">
+                  <div className="pt-8 border-t border-outline-variant/10 space-y-3">
+                    {task.status !== 'done' && (
+                      <button
+                        onClick={() => {
+                          onEdit?.(task);
+                          onClose();
+                        }}
+                        className="w-full flex items-center justify-center gap-2 py-4 rounded-2xl bg-primary/5 text-primary hover:bg-primary/10 transition-colors font-bold text-sm tracking-tight"
+                      >
+                        <Pencil className="w-4 h-4" />
+                        Chỉnh sửa công việc
+                      </button>
+                    )}
                     <button
                       onClick={() => {
                         if (confirm('Bạn có chắc chắn muốn xóa task này?')) {

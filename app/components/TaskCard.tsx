@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion } from 'motion/react';
-import { ArrowRight, ArrowLeft, MoreHorizontal, CheckCircle2, Trash2 } from 'lucide-react';
+import { ArrowRight, ArrowLeft, MoreHorizontal, CheckCircle2, Trash2, Pencil } from 'lucide-react';
 import { Task, ColumnType } from '../types';
 import { cn } from '@/lib/utils';
 
@@ -9,9 +9,10 @@ interface TaskCardProps {
   onDelete?: (id: string) => void;
   onMoveStatus?: (id: string, newStatus: ColumnType) => void;
   onClick?: (task: Task) => void;
+  onEdit?: (task: Task) => void;
 }
 
-const TaskCard: React.FC<TaskCardProps> = ({ task, onDelete, onMoveStatus, onClick }) => {
+const TaskCard: React.FC<TaskCardProps> = ({ task, onDelete, onMoveStatus, onClick, onEdit }) => {
   const isDone = task.status === 'done';
 
   return (
@@ -57,6 +58,15 @@ const TaskCard: React.FC<TaskCardProps> = ({ task, onDelete, onMoveStatus, onCli
           </span>
         </div>
         <div className="flex items-center gap-1">
+          {!isDone && onEdit && (
+            <button
+              onClick={(e) => { e.stopPropagation(); onEdit(task); }}
+              className="text-on-surface-variant/40 hover:text-blue-500 transition-colors opacity-0 group-hover:opacity-100"
+              title="Sửa task"
+            >
+              <Pencil className="w-4 h-4" />
+            </button>
+          )}
           {onDelete && (
             <button
               onClick={(e) => { e.stopPropagation(); onDelete(task.id); }}

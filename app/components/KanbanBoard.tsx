@@ -6,7 +6,7 @@ import { PlusCircle, CheckCircle2, Bell, Settings, LogOut, Loader2, AlertCircle 
 import { DragDropContext, Droppable, Draggable, DropResult } from '@hello-pangea/dnd';
 import { Task, Priority, ColumnType } from '../types';
 import TaskCard from './TaskCard';
-import AddTaskModal from './AddTaskModal';
+import TaskModal from './TaskModal';
 import TaskDetailModal from './TaskDetailModal';
 import SearchBar from './SearchBar';
 import PriorityFilter from './PriorityFilter';
@@ -19,6 +19,7 @@ import {
   addTask as addTaskToDB,
   updateTaskStatus as updateTaskStatusInDB,
   deleteTask as deleteTaskFromDB,
+  updateTask as updateTaskInDB,
   mapPriorityToUI,
 } from '@/lib/tasks-service';
 
@@ -28,6 +29,7 @@ export default function KanbanBoard() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [taskToEdit, setTaskToEdit] = useState<Task | null>(null);
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
   const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
   const [showToast, setShowToast] = useState(false);
@@ -156,16 +158,44 @@ export default function KanbanBoard() {
     };
   }, [user]);
 
-  // ─── 2. ADD TASK ───
-  const handleAddTask = async (newTask: { title: string; description: string; priority: Priority }) => {
+  const handleAddTask = async (taskData: { title: string; description: string; priority: Priority; status: ColumnType }) => {
     try {
-      const task = await addTaskToDB(newTask.title, newTask.description, newTask.priority);
+      const task = await addTaskToDB(taskData.title, taskData.description, taskData.priority);
+      // Ensure the newly added task correctly reflects its 'status' initially 'todo'
       setTasks(prev => [task, ...prev]);
       showNotification('Task đã được thêm thành công!');
     } catch (err) {
       console.error('handleAddTask:', err);
       showNotification('Không thể thêm task. Vui lòng thử lại.', 'error');
     }
+  };
+
+  const handleEditTask = async (taskData: { title: string; description: string; priority: Priority; status: ColumnType }) => {
+    if (!taskToEdit) return;
+    try {
+      await updateTaskInDB(taskToEdit.id, taskData);
+      
+      // Optimistic update for UI before realtime kicks in
+      setTasks(prev => prev.map(t => t.id === taskToEdit.id ? { ...t, ...taskData } : t));
+      if (selectedTask && selectedTask.id === taskToEdit.id) {
+        setSelectedTask(prev => prev ? { ...prev, ...taskData } : null);
+      }
+
+      showNotification('Task đã được cập nhật!');
+    } catch (err) {
+      console.error('handleEditTask:', err);
+      showNotification('Không thể cập nhật task.', 'error');
+    }
+  };
+
+  const openAddModal = () => {
+    setTaskToEdit(null);
+    setIsModalOpen(true);
+  };
+
+  const openEditModal = (task: Task) => {
+    setTaskToEdit(task);
+    setIsModalOpen(true);
   };
 
   // ─── 3. UPDATE TASK STATUS (button click) ───
@@ -320,7 +350,7 @@ export default function KanbanBoard() {
               <PriorityFilter activeFilter={priorityFilter} onFilterChange={setPriorityFilter} />
               <button
                 id="open-add-task-btn"
-                onClick={() => setIsModalOpen(true)}
+                onClick={openAddModal}
                 className="bg-primary text-white px-6 py-2.5 rounded-full font-bold text-sm tracking-tight flex items-center gap-2 shadow-editorial hover:opacity-90 active:scale-95 transition-all"
               >
                 <PlusCircle className="w-5 h-5" />
@@ -400,12 +430,13 @@ export default function KanbanBoard() {
                                     snapshot.isDragging && "z-50"
                                   )}
                                 >
-                                  <TaskCard
-                                    task={task}
-                                    onDelete={handleDeleteTask}
-                                    onMoveStatus={handleMoveStatus}
-                                    onClick={handleTaskClick}
-                                  />
+                                    <TaskCard
+                                      task={task}
+                                      onDelete={handleDeleteTask}
+                                      onMoveStatus={handleMoveStatus}
+                                      onClick={handleTaskClick}
+                                      onEdit={openEditModal}
+                                    />
                                 </div>
                               )}
                             </Draggable>
@@ -414,7 +445,7 @@ export default function KanbanBoard() {
 
                         {column.id === 'todo' && (
                           <button
-                            onClick={() => setIsModalOpen(true)}
+                            onClick={openAddModal}
                             className="border-2 border-dashed border-outline-variant/30 rounded-xl py-4 flex flex-col items-center justify-center gap-2 text-on-surface-variant hover:border-primary/40 hover:text-primary transition-all group mt-2"
                           >
                             <PlusCircle className="w-5 h-5 group-hover:scale-110 transition-transform" />
@@ -431,11 +462,12 @@ export default function KanbanBoard() {
         )}
       </main>
 
-      {/* Add Task Modal */}
-      <AddTaskModal
+      {/* Task Modal (Add/Edit) */}
+      <TaskModal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
-        onAdd={handleAddTask}
+        onSubmit={taskToEdit ? handleEditTask : handleAddTask}
+        initialTask={taskToEdit}
       />
 
       {/* Task Detail Modal */}
@@ -444,6 +476,7 @@ export default function KanbanBoard() {
         isOpen={isDetailModalOpen}
         onClose={() => setIsDetailModalOpen(false)}
         onDelete={handleDeleteTask}
+        onEdit={openEditModal}
       />
 
       {/* Toast Notification */}

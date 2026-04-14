@@ -123,3 +123,32 @@ export async function deleteTask(taskId: string): Promise<void> {
     throw new Error(`Failed to delete task: ${error.message}`);
   }
 }
+
+/**
+ * Update an existing task.
+ */
+export async function updateTask(
+  taskId: string,
+  updates: {
+    title?: string;
+    description?: string;
+    priority?: Priority;
+    status?: ColumnType;
+  }
+): Promise<void> {
+  const dbUpdates: any = {};
+  if (updates.title !== undefined) dbUpdates.title = updates.title;
+  if (updates.description !== undefined) dbUpdates.description = updates.description;
+  if (updates.priority !== undefined) dbUpdates.priority = mapPriorityToDB(updates.priority);
+  if (updates.status !== undefined) dbUpdates.status = updates.status;
+
+  const { error } = await supabase
+    .from('tasks')
+    .update(dbUpdates)
+    .eq('id', taskId);
+
+  if (error) {
+    console.error('updateTask error:', error.message);
+    throw new Error(`Failed to update task: ${error.message}`);
+  }
+}
