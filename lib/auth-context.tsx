@@ -53,15 +53,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   /**
+   * Helper to get the correct base URL for redirects.
+   */
+  const getURL = () => {
+    let url =
+      process?.env?.NEXT_PUBLIC_SITE_URL ?? // Set this in Vercel environment variables
+      window.location.origin;
+    
+    // Ensure it's absolute and doesn't end with a slash
+    url = url.charAt(url.length - 1) === '/' ? url.slice(0, -1) : url;
+    return `${url}/auth/callback`;
+  };
+
+  /**
    * Sign in with Google OAuth.
-   * Redirects the user to Google's sign-in page.
-   * After auth, Google redirects back to /auth/callback.
    */
   const signInWithGoogle = async () => {
+    const redirectTo = getURL();
+    console.log('Supabase Redirect URL:', redirectTo);
+
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
-        redirectTo: `${window.location.origin}/auth/callback`,
+        redirectTo,
       },
     });
 

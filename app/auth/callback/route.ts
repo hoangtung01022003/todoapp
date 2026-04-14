@@ -23,16 +23,19 @@ export async function GET(request: Request) {
       const protocol = requestUrl.protocol; // http: or https:
       const host = request.headers.get('x-forwarded-host') || requestUrl.host;
       
-      // On Vercel, x-forwarded-host is common. In local, requestUrl.host is used.
-      // We ensure it's https if on a forwarded host (production)
       const baseUrl = host.includes('localhost') ? `${protocol}//${host}` : `https://${host}`;
       
       return NextResponse.redirect(`${baseUrl}${next}`);
+    } else {
+      console.error('exchangeCodeForSession error:', error.message);
+      const host = request.headers.get('x-forwarded-host') || requestUrl.host;
+      const baseUrl = host.includes('localhost') ? `${requestUrl.protocol}//${host}` : `https://${host}`;
+      return NextResponse.redirect(`${baseUrl}/?error=auth_callback_error&message=${encodeURIComponent(error.message)}`);
     }
   }
 
-  // Fallback to login with error
+  // Fallback to login with generic error if no code
   const host = request.headers.get('x-forwarded-host') || requestUrl.host;
   const baseUrl = host.includes('localhost') ? `${requestUrl.protocol}//${host}` : `https://${host}`;
-  return NextResponse.redirect(`${baseUrl}/?error=auth_callback_error`);
+  return NextResponse.redirect(`${baseUrl}/?error=no_code`);
 }
